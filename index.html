@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tính Toán Đồ CROES & Gánh Nặng Sỏi (PCNL)</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font chữ Inter chuẩn y khoa, dễ đọc -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Thanh tiêu đề trên cùng -->
+    <header class="bg-gradient-to-r from-medical-800 to-medical-600 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/15 p-2.5 rounded-xl backdrop-blur-sm">
+                    <!-- Icon y khoa SVG -->
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight">Công Cụ Tính Toán Đồ CROES & Kích Thước Sỏi</h1>
+                    <p class="text-xs sm:text-sm text-medical-100">Hỗ trợ nhập liệu bệnh án nghiên cứu Tán sỏi thận qua da (PCNL)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-auto">
+                <button type="button" onclick="resetForNextPatient()" class="bg-white/15 hover:bg-white/25 active:bg-white/30 text-white text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 border border-white/20">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span>Ca tiếp theo</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Thông báo Toast (Thay thế hoàn toàn alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage">Đã sao chép kết quả!</span>
+        </div>
+    </div>
+
+    <!-- Nội dung chính -->
+    <main class="max-w-6xl mx-auto w-full px-4 py-6 sm:px-6 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- CỘT TRÁI: NHẬP LIỆU (7 phần trên desktop) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Banner thông báo khi đang ở chế độ CHỈNH SỬA ca cũ -->
+                <div id="editModeBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-amber-100 text-amber-700 p-2 rounded-xl shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-amber-900">Đang chỉnh sửa: <span id="editingCaseLabel" class="underline">Ca #1</span></div>
+                            <p class="text-xs text-amber-700">Thay đổi thông số bên dưới rồi bấm <strong>"Cập nhật ca đang sửa"</strong> để lưu đè.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="cancelEditMode()" class="self-end sm:self-auto bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold px-3 py-2 rounded-xl transition shrink-0">
+                        Hủy chỉnh sửa
+                    </button>
+                </div>
+
+                <!-- THÔNG TIN NHẬN DIỆN CA BỆNH -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">Hành chính</span>
+                            <h2 class="text-base font-bold text-slate-800">Thông Tin Ca Nghiên Cứu</h2>
+                        </div>
+                        <span class="text-xs text-slate-400">Tùy chọn (tự đánh số nếu để trống)</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="caseCodeInput" class="block text-xs font-semibold text-slate-600 mb-1.5">Mã số bệnh án / STT nghiên cứu</label>
+                            <input type="text" id="caseCodeInput" placeholder="VD: BA-2026-015 hoặc Ca #1"
+                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500 transition">
+                        </div>
+                        <div>
+                            <label for="patientNoteInput" class="block text-xs font-semibold text-slate-600 mb-1.5">Họ tên viết tắt / Ghi chú ngắn</label>
+                            <input type="text" id="patientNoteInput" placeholder="VD: N.V.A - Thận (P)"
+                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500 transition">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PHẦN 1: TÍNH DIỆN TÍCH BỀ MẶT SỎI & GÁNH NẶNG SỎI -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-medical-600 bg-medical-50 px-2.5 py-1 rounded-lg">Bước 1 (CT Scan)</span>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-800 mt-1.5">Kích Thước Sỏi (Dài D × Rộng R)</h2>
+                        </div>
+                        <button type="button" onclick="addStoneRow()" class="bg-medical-50 hover:bg-medical-100 text-medical-700 font-semibold text-sm px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>Thêm viên sỏi</span>
+                        </button>
+                    </div>
+
+                    <p class="text-xs text-slate-500 mb-3">
+                        Nhập chiều dài lớn nhất <strong>D (mm)</strong> và chiều rộng vuông góc <strong>R (mm)</strong> trên phim CT. Hệ thống tự cộng dồn nếu có nhiều viên.
+                    </p>
+
+                    <!-- Danh sách các viên sỏi -->
+                    <div id="stonesContainer" class="space-y-2.5">
+                        <!-- Các hàng nhập liệu sẽ được render bằng JS -->
+                    </div>
+
+                    <!-- Tóm tắt kết quả kích thước sỏi để điền phiếu C5 -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/60">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-500">Diện tích bề mặt (D×R×π/4)</span>
+                                <span id="ssaCategoryBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700">--</span>
+                            </div>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="ssaValueDisplay" class="text-xl font-extrabold text-slate-800">0</span>
+                                <span class="text-xs font-medium text-slate-500">mm²</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-medical-50/70 rounded-xl p-3.5 border border-medical-200/70">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-medical-800">Gánh nặng sỏi (D×R×π/2)</span>
+                                <span class="text-[11px] font-semibold text-medical-600">Mục 5 phiếu C5</span>
+                            </div>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="burdenFromDimDisplay" class="text-xl font-extrabold text-medical-700">0</span>
+                                <span class="text-xs font-medium text-medical-600">mm²</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PHẦN 2: 6 THÔNG SỐ TOÁN ĐỒ CROES (MỤC C10) -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                    <div class="pb-4 mb-5 border-b border-slate-100">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">Bước 2 (Mục C10)</span>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800 mt-1.5">6 Thông Số Toán Đồ CROES</h2>
+                    </div>
+
+                    <div class="space-y-5">
+                        <!-- 1. Gánh nặng sỏi -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="croesBurdenInput" class="text-sm font-semibold text-slate-700">1. Gánh nặng sỏi (mm²)</label>
+                                <span id="ptsBurdenBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg">0 điểm</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="croesBurdenInput" min="0" step="0.1" placeholder="Tự động tính từ Bước 1 hoặc nhập tay..."
+                                    oninput="onManualBurdenChange()"
+                                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500 focus:border-medical-500 transition">
+                                <span class="absolute right-3.5 top-2.5 text-xs font-medium text-slate-400">mm² (Thang 0 – 1200)</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">Ghi chú: Giá trị ≥ 1200 mm² quy đổi bằng 0 điểm trên toán đồ CROES.</p>
+                        </div>
+
+                        <!-- 2. Vị trí sỏi -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="stoneLocation" class="text-sm font-semibold text-slate-700">2. Vị trí sỏi</label>
+                                <span id="ptsLocationBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg">0 điểm</span>
+                            </div>
+                            <select id="stoneLocation" onchange="calculateAll()"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500 focus:border-medical-500 transition">
+                                <option value="0">Nhiều vị trí (Multiple locations) — 0 điểm</option>
+                                <option value="12">Đài giữa (Middle calyx) — 12 điểm</option>
+                                <option value="28">Đài dưới (Lower calyx) — 28 điểm</option>
+                                <option value="44">Bể thận (Renal pelvis) — 44 điểm</option>
+                                <option value="69">Đài trên (Upper calyx) — 69 điểm</option>
+                            </select>
+                        </div>
+
+                        <!-- 3. Tiền sử can thiệp niệu khoa -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="priorTreatment" class="text-sm font-semibold text-slate-700">3. Tiền sử can thiệp niệu khoa</label>
+                                <span id="ptsPriorBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg">23 điểm</span>
+                            </div>
+                            <select id="priorTreatment" onchange="calculateAll()"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500 focus:border-medical-500 transition">
+                                <option value="23" selected>Không có tiền sử can thiệp (None) — 23 điểm</option>
+                                <option value="19">Đã tán sỏi qua da (PCNL) — 19 điểm</option>
+                                <option value="4">Đã nội soi ngược dòng (URS) — 4 điểm</option>
+                                <option value="0">Đã tán sỏi ngoài cơ thể (ESWL/EWL) — 0 điểm</option>
+                            </select>
+                        </div>
+
+                        <!-- 4 & 5. Sỏi san hô và Số lượng sỏi (2 cột trên màn hình vừa/lớn) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- 4. Sỏi san hô -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="staghornStone" class="text-sm font-semibold text-slate-700">4. Sỏi san hô</label>
+                                    <span id="ptsStaghornBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg">28 điểm</span>
+                                </div>
+                                <select id="staghornStone" onchange="calculateAll()"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500 focus:border-medical-500 transition">
+                                    <option value="28" selected>Không (No) — 28 điểm</option>
+                                    <option value="0">Có sỏi san hô (Yes) — 0 điểm</option>
+                                </select>
+                            </div>
+
+                            <!-- 5. Số lượng sỏi -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="stoneCount" class="text-sm font-semibold text-slate-700">5. Số lượng sỏi</label>
+                                    <span id="ptsCountBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg">23 điểm</span>
+                                </div>
+                                <select id="stoneCount" onchange="userChangedCount = true; calculateAll();"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500 focus:border-medical-500 transition">
+                                    <option value="23" selected>Một viên (Single) — 23 điểm</option>
+                                    <option value="0">Nhiều viên (Multiple / ≥ 2) — 0 điểm</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 6. Số ca PCNL / năm -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="caseVolume" class="text-sm font-semibold text-slate-700">6. Số ca PCNL / năm của trung tâm</label>
+                                <span id="ptsVolumeBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg">69 điểm</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="caseVolume" min="1" max="500" value="60" oninput="calculateAll()"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-medical-500 transition">
+                                <button type="button" onclick="saveDefaultCaseVolume()" title="Lưu cố định cho các bệnh án sau"
+                                    class="shrink-0 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-2.5 rounded-xl transition">
+                                    Lưu mặc định
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1.5">Thang nội suy chuẩn: 1 ca (0đ) → 20 ca (23đ) → 40 ca (46đ) → 60 ca (69đ) → 80 ca (82đ) → 100 ca (94đ) → ≥120 ca (100đ).</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- CỘT PHẢI: KẾT QUẢ TỔNG HỢP (5 phần trên desktop, ghim sticky) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+
+                <!-- Thẻ Kết Quả Chính -->
+                <section class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-900 text-white px-6 py-5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kết quả Toán đồ CROES</span>
+                            <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-medium">Tự động cập nhật</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-800">
+                            <!-- Tổng điểm -->
+                            <div>
+                                <div class="text-xs text-slate-400 font-medium">Tổng điểm CROES</div>
+                                <div class="mt-1 flex items-baseline gap-1">
+                                    <span id="totalScoreDisplay" class="text-3xl sm:text-4xl font-extrabold text-white">143</span>
+                                    <span class="text-xs text-slate-400">/ 350</span>
+                                </div>
+                            </div>
+
+                            <!-- Tỷ lệ % sạch sỏi -->
+                            <div class="border-l border-slate-800 pl-4">
+                                <div class="text-xs text-slate-400 font-medium">Tiên lượng sạch sỏi</div>
+                                <div class="mt-1 flex items-baseline gap-1">
+                                    <span id="sfrPercentDisplay" class="text-3xl sm:text-4xl font-extrabold text-emerald-400">66.5</span>
+                                    <span class="text-lg font-bold text-emerald-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Thanh tiến trình trực quan -->
+                        <div class="mt-4">
+                            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                                <div id="sfrProgressBar" class="bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 h-2.5 rounded-full transition-all duration-300" style="width: 66.5%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-400 mt-1.5 font-medium">
+                                <span>30% (Thấp)</span>
+                                <span>65% (Trung bình)</span>
+                                <span>96% (Rất cao)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng chi tiết từng thành phần -->
+                    <div class="p-5 sm:p-6">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Bảng quy đổi chi tiết (6 tiêu chí)</h3>
+                        <ul class="divide-y divide-slate-100 text-sm">
+                            <li class="py-2 flex items-center justify-between">
+                                <span class="text-slate-600">1. Gánh nặng sỏi</span>
+                                <span id="rowPtsBurden" class="font-bold text-slate-800">0 đ</span>
+                            </li>
+                            <li class="py-2 flex items-center justify-between">
+                                <span class="text-slate-600">2. Vị trí sỏi</span>
+                                <span id="rowPtsLocation" class="font-bold text-slate-800">0 đ</span>
+                            </li>
+                            <li class="py-2 flex items-center justify-between">
+                                <span class="text-slate-600">3. Tiền sử can thiệp</span>
+                                <span id="rowPtsPrior" class="font-bold text-slate-800">23 đ</span>
+                            </li>
+                            <li class="py-2 flex items-center justify-between">
+                                <span class="text-slate-600">4. Sỏi san hô</span>
+                                <span id="rowPtsStaghorn" class="font-bold text-slate-800">28 đ</span>
+                            </li>
+                            <li class="py-2 flex items-center justify-between">
+                                <span class="text-slate-600">5. Số lượng sỏi</span>
+                                <span id="rowPtsCount" class="font-bold text-slate-800">23 đ</span>
+                            </li>
+                            <li class="py-2 flex items-center justify-between">
+                                <span class="text-slate-600">6. Số ca PCNL / năm</span>
+                                <span id="rowPtsVolume" class="font-bold text-slate-800">69 đ</span>
+                            </li>
+                        </ul>
+
+                        <!-- Tóm tắt giá trị điền phiếu -->
+                        <div class="mt-4 bg-slate-50 rounded-xl p-3.5 border border-slate-200/70 text-xs text-slate-600 space-y-1">
+                            <div class="font-semibold text-slate-800 mb-1">Tóm tắt điền bệnh án nghiên cứu:</div>
+                            <div>• Diện tích bề mặt sỏi (SSA): <strong id="summarySsa" class="text-slate-900">0 mm²</strong> (<span id="summarySsaGroup">--</span>)</div>
+                            <div>• Gánh nặng sỏi (Mục 5): <strong id="summaryBurden" class="text-slate-900">0 mm²</strong></div>
+                            <div>• Mục C10 CROES: Tổng điểm <strong id="summaryCroesPts" class="text-indigo-700">143</strong> — Tỷ lệ sạch sỏi <strong id="summaryCroesPct" class="text-emerald-700">66.5%</strong></div>
+                        </div>
+
+                        <!-- Nút hành động -->
+                        <div class="mt-5 space-y-2.5">
+                            <!-- Nút Lưu mới (hiển thị khi không ở chế độ sửa) -->
+                            <button type="button" id="btnSaveNewCase" onclick="saveCurrentCase()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
+                                </svg>
+                                <span>Lưu ca vào danh sách</span>
+                            </button>
+
+                            <!-- Cụm nút Cập nhật / Hủy sửa (hiển thị khi đang chỉnh sửa ca cũ) -->
+                            <div id="editActionButtons" class="hidden grid grid-cols-3 gap-2">
+                                <button type="button" onclick="saveCurrentCase()" class="col-span-2 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                    <span>Cập nhật ca đang sửa</span>
+                                </button>
+                                <button type="button" onclick="cancelEditMode()" class="col-span-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-sm py-3 px-3 rounded-xl transition">
+                                    Hủy sửa
+                                </button>
+                            </div>
+
+                            <!-- Nút Sao chép kết quả -->
+                            <button type="button" onclick="copyResults()" class="w-full bg-medical-600 hover:bg-medical-700 active:bg-medical-800 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                                </svg>
+                                <span>Sao chép kết quả điền phiếu</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- PHẦN 3: DANH SÁCH CÁC CA BỆNH ĐÃ NHẬP -->
+        <section id="savedCasesSection" class="mt-10 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <!-- Header & Thống kê nhanh -->
+            <div class="p-5 sm:p-6 border-b border-slate-100 bg-slate-50/60">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">Danh Sách Các Ca Đã Nhập</h2>
+                            <span id="totalCasesBadge" class="bg-medical-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0 ca</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Dữ liệu được lưu tự động trên trình duyệt. Bạn có thể nạp lại để chỉnh sửa, xóa hoặc xuất file Excel (.csv).</p>
+                    </div>
+
+                    <!-- Các nút thao tác toàn danh sách -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="exportCasesToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            <span>Xuất Excel / CSV</span>
+                        </button>
+
+                        <!-- Nút Xóa tất cả có xác nhận 2 bước -->
+                        <div id="clearAllContainer" class="inline-flex">
+                            <button type="button" id="btnPromptClearAll" onclick="promptClearAll()" class="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                                <span>Xóa tất cả</span>
+                            </button>
+                            <div id="confirmClearAllGroup" class="hidden items-center gap-1.5 bg-rose-50 border border-rose-300 px-2.5 py-1.5 rounded-xl">
+                                <span class="text-xs font-semibold text-rose-800">Xóa sạch?</span>
+                                <button type="button" onclick="confirmClearAll()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg">Đồng ý</button>
+                                <button type="button" onclick="cancelClearAll()" class="bg-white hover:bg-slate-100 text-slate-600 text-xs font-semibold px-2 py-1 rounded-lg border border-slate-200">Hủy</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ thống kê tóm tắt lô nghiên cứu -->
+                <div id="cohortStatsBar" class="mt-4 pt-4 border-t border-slate-200/70 grid grid-cols-3 gap-3 sm:gap-4">
+                    <div class="bg-white rounded-xl p-3 border border-slate-200/70">
+                        <div class="text-[11px] font-medium text-slate-500">Tổng số ca lưu</div>
+                        <div id="statTotalCases" class="text-base sm:text-lg font-extrabold text-slate-800 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200/70">
+                        <div class="text-[11px] font-medium text-slate-500">Điểm CROES trung bình</div>
+                        <div id="statAvgScore" class="text-base sm:text-lg font-extrabold text-indigo-700 mt-0.5">--</div>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200/70">
+                        <div class="text-[11px] font-medium text-slate-500">Tỷ lệ sạch sỏi TB</div>
+                        <div id="statAvgSfr" class="text-base sm:text-lg font-extrabold text-emerald-600 mt-0.5">--</div>
+                    </div>
+                </div>
+
+                <!-- Thanh tìm kiếm & lọc -->
+                <div class="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-6 relative">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input type="text" id="searchCaseInput" oninput="renderSavedCases()" placeholder="Tìm theo Mã BA, tên viết tắt hoặc vị trí sỏi..."
+                            class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-medical-500">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <select id="filterSsaSelect" onchange="renderSavedCases()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-medical-500">
+                            <option value="all">Tất cả phân nhóm SSA</option>
+                            <option value="1">1. &lt; 400 mm²</option>
+                            <option value="2">2. 400 – 799 mm²</option>
+                            <option value="3">3. 800 – 1599 mm²</option>
+                            <option value="4">4. ≥ 1600 mm²</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <select id="filterSfrSelect" onchange="renderSavedCases()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-medical-500">
+                            <option value="all">Tất cả tiên lượng sạch sỏi</option>
+                            <option value="high">Tiên lượng cao (≥ 75%)</option>
+                            <option value="mid">Trung bình (60% – 74.9%)</option>
+                            <option value="low">Thấp (&lt; 60%)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bảng dữ liệu responsive -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th class="py-3.5 px-4">STT / Mã BA</th>
+                            <th class="py-3.5 px-4">Kích thước &amp; SSA</th>
+                            <th class="py-3.5 px-4">Gánh nặng sỏi</th>
+                            <th class="py-3.5 px-4">Đặc điểm CROES</th>
+                            <th class="py-3.5 px-4 text-center">Tổng điểm</th>
+                            <th class="py-3.5 px-4 text-center">Sạch sỏi (%)</th>
+                            <th class="py-3.5 px-4 text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="savedCasesTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Dữ liệu render bằng JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Trạng thái trống khi chưa có ca nào -->
+            <div id="emptyCasesState" class="py-12 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <p class="text-sm font-semibold text-slate-600">Chưa có ca bệnh nào trong danh sách</p>
+                <p class="text-xs text-slate-400 mt-1">Nhập thông số phía trên và bấm <strong>"Lưu ca vào danh sách"</strong> để lưu trữ.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Chân trang -->
+    <footer class="max-w-6xl mx-auto w-full px-4 py-5 text-center text-xs text-slate-400">
+        Công thức chuẩn: SSA = D × R × 3.14 / 4 | Gánh nặng sỏi = D × R × 3.14 / 2 | Toán đồ CROES (Smith et al.).
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const STORAGE_CASES_KEY = 'croes_saved_cases_v1';
+
+        // Trạng thái danh sách sỏi ban đầu
+        let stones = [
+            { id: Date.now(), d: '', r: '' }
+        ];
+
+        // Danh sách các ca đã lưu & ID ca đang chỉnh sửa (null = thêm mới)
+        let savedCases = [];
+        let editingCaseId = null;
+        let pendingDeleteCaseId = null;
+
+        // Cờ theo dõi người dùng có chỉnh tay Gánh nặng sỏi hay Số lượng sỏi không
+        let isManualBurden = false;
+        let userChangedCount = false;
+
+        // Khởi tạo ứng dụng khi tải trang
+        window.onload = function () {
+            // Đọc số ca PCNL/năm đã lưu trong localStorage nếu có
+            const savedVolume = localStorage.getItem('croes_default_case_volume');
+            if (savedVolume && !isNaN(parseFloat(savedVolume))) {
+                document.getElementById('caseVolume').value = savedVolume;
+            }
+
+            // Đọc danh sách các ca đã lưu từ localStorage
+            loadSavedCasesFromStorage();
+
+            renderStoneRows();
+            calculateAll();
+            renderSavedCases();
+        };
+
+        // Đọc danh sách từ localStorage an toàn
+        function loadSavedCasesFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_CASES_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        savedCases = parsed;
+                    }
+                }
+            } catch (e) {
+                savedCases = [];
+            }
+        }
+
+        // Lưu danh sách vào localStorage
+        function persistSavedCases() {
+            try {
+                localStorage.setItem(STORAGE_CASES_KEY, JSON.stringify(savedCases));
+            } catch (e) {
+                showToast('Cảnh báo: Bộ nhớ trình duyệt đầy, không thể lưu thêm!');
+            }
+        }
+
+        // Render danh sách các ô nhập D x R
+        function renderStoneRows() {
+            const container = document.getElementById('stonesContainer');
+            container.innerHTML = '';
+
+            stones.forEach((stone, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 sm:gap-3 bg-slate-50/80 p-2.5 rounded-xl border border-slate-200/70';
+                row.innerHTML = `
+                    <span class="text-xs font-bold text-slate-400 w-12 shrink-0 pl-1">Viên ${index + 1}</span>
+                    <div class="flex-1 grid grid-cols-2 gap-2">
+                        <div class="relative">
+                            <input type="number" min="0" step="0.1" placeholder="Dài D" value="${stone.d}"
+                                oninput="updateStoneDim(${stone.id}, 'd', this.value)"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500">
+                            <span class="absolute right-2.5 top-2 text-xs text-slate-400">mm</span>
+                        </div>
+                        <div class="relative">
+                            <input type="number" min="0" step="0.1" placeholder="Rộng R" value="${stone.r}"
+                                oninput="updateStoneDim(${stone.id}, 'r', this.value)"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-medical-500">
+                            <span class="absolute right-2.5 top-2 text-xs text-slate-400">mm</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="removeStoneRow(${stone.id})" title="Xóa viên sỏi này"
+                        class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Khi người dùng gõ tay trực tiếp vào ô Gánh nặng sỏi của CROES
+        function onManualBurdenChange() {
+            isManualBurden = true;
+            calculateAll();
+        }
+
+        // Hàm nội suy tuyến tính từng đoạn (Piecewise Linear Interpolation)
+        function interpolatePiecewise(x, points) {
+            if (x <= points[0][0]) return points[0][1];
+            if (x >= points[points.length - 1][0]) return points[points.length - 1][1];
+
+            for (let i = 0; i < points.length - 1; i++) {
+                const [x0, y0] = points[i];
+                const [x1, y1] = points[i + 1];
+                if (x >= x0 && x <= x1) {
+                    const t = (x - x0) / (x1 - x0);
+                    return y0 + t * (y1 - y0);
+                }
+            }
+            return points[0][1];
+        }
+
+        // Tính điểm Gánh nặng sỏi trên thang CROES (0 -> 75đ, 200 -> 62đ, 500 -> 44đ, 800 -> 25đ, 1000 -> 12đ, >=1200 -> 0đ)
+        function getBurdenPoints(burden) {
+            const ptsTable = [
+                [0, 75],
+                [200, 62],
+                [500, 44],
+                [800, 25],
+                [1000, 12],
+                [1200, 0]
+            ];
+            return interpolatePiecewise(Math.max(0, burden), ptsTable);
+        }
+
+        // Tính điểm Số ca PCNL/năm trên thang CROES (1 -> 0đ, 20 -> 23đ, 40 -> 46đ, 60 -> 69đ, 80 -> 82đ, 100 -> 94đ, >=120 -> 100đ)
+        function getCaseVolumePoints(vol) {
+            const ptsTable = [
+                [1, 0],
+                [20, 23],
+                [40, 46],
+                [60, 69],
+                [80, 82],
+                [100, 94],
+                [120, 100]
+            ];
+            return interpolatePiecewise(Math.max(1, vol), ptsTable);
+        }
+
+        // Tính Tỷ lệ tiên lượng sạch sỏi (%) từ Tổng điểm CROES (thang 0 - 350)
+        function getSfrPercentage(totalScore) {
+            const sfrTable = [
+                [0, 32],
+                [50, 45],
+                [100, 57],
+                [150, 68],
+                [200, 78],
+                [250, 86],
+                [300, 92],
+                [350, 96]
+            ];
+            return interpolatePiecewise(Math.max(0, Math.min(350, totalScore)), sfrTable);
+        }
+
+        // Phân loại Diện tích bề mặt sỏi (SSA) theo thang S.T.O.N.E. trên phiếu C5
+        function classifySSA(ssa) {
+            if (ssa <= 0) return { label: 'Chưa nhập', color: 'bg-slate-200 text-slate-700' };
+            if (ssa < 400) return { label: '1. < 400 mm²', color: 'bg-emerald-100 text-emerald-800' };
+            if (ssa < 800) return { label: '2. 400–799 mm²', color: 'bg-sky-100 text-sky-800' };
+            if (ssa < 1600) return { label: '3. 800–1599 mm²', color: 'bg-amber-100 text-amber-800' };
+            return { label: '4. ≥ 1600 mm²', color: 'bg-rose-100 text-rose-800' };
+        }
+
+        // Hàm tính toán toàn bộ hệ thống theo thời gian thực
+        function calculateAll() {
+            const PI = 3.14;
+            let totalSSA = 0;
+            let totalBurdenFromDim = 0;
+            let validStoneCount = 0;
+
+            stones.forEach(s => {
+                const d = parseFloat(s.d);
+                const r = parseFloat(s.r);
+                if (!isNaN(d) && !isNaN(r) && d > 0 && r > 0) {
+                    validStoneCount++;
+                    totalSSA += (d * r * PI) / 4;
+                    totalBurdenFromDim += (d * r * PI) / 2;
+                }
+            });
+
+            // Cập nhật hiển thị SSA và Gánh nặng sỏi ở Bước 1
+            const ssaRounded = Math.round(totalSSA * 100) / 100;
+            const burdenDimRounded = Math.round(totalBurdenFromDim * 100) / 100;
+
+            document.getElementById('ssaValueDisplay').textContent = ssaRounded.toLocaleString('vi-VN');
+            document.getElementById('burdenFromDimDisplay').textContent = burdenDimRounded.toLocaleString('vi-VN');
+
+            const ssaClass = classifySSA(ssaRounded);
+            const badgeEl = document.getElementById('ssaCategoryBadge');
+            badgeEl.textContent = ssaClass.label;
+            badgeEl.className = `text-[11px] font-bold px-2 py-0.5 rounded-md ${ssaClass.color}`;
+
+            // Tự động gợi ý số lượng sỏi (Một viên vs Nhiều viên) nếu người dùng chưa khóa chọn tay
+            if (!userChangedCount && validStoneCount > 0) {
+                const countSelect = document.getElementById('stoneCount');
+                countSelect.value = validStoneCount > 1 ? '0' : '23';
+            }
+
+            // Đồng bộ ô Gánh nặng sỏi CROES nếu không đang nhập tay
+            const croesBurdenInput = document.getElementById('croesBurdenInput');
+            if (!isManualBurden) {
+                croesBurdenInput.value = burdenDimRounded > 0 ? burdenDimRounded : '';
+            }
+
+            // Đọc giá trị đầu vào của 6 thông số CROES
+            const activeBurden = parseFloat(croesBurdenInput.value) || 0;
+            const ptsBurden = getBurdenPoints(activeBurden);
+            const ptsLocation = parseFloat(document.getElementById('stoneLocation').value) || 0;
+            const ptsPrior = parseFloat(document.getElementById('priorTreatment').value) || 0;
+            const ptsStaghorn = parseFloat(document.getElementById('staghornStone').value) || 0;
+            const ptsCount = parseFloat(document.getElementById('stoneCount').value) || 0;
+
+            const caseVol = parseFloat(document.getElementById('caseVolume').value) || 1;
+            const ptsVolume = getCaseVolumePoints(caseVol);
+
+            // Làm tròn điểm thành phần 1 chữ số thập phân để dễ đọc
+            const p1 = Math.round(ptsBurden * 10) / 10;
+            const p2 = ptsLocation;
+            const p3 = ptsPrior;
+            const p4 = ptsStaghorn;
+            const p5 = ptsCount;
+            const p6 = Math.round(ptsVolume * 10) / 10;
+
+            const totalScore = Math.round((p1 + p2 + p3 + p4 + p5 + p6) * 10) / 10;
+            const sfrPercent = Math.round(getSfrPercentage(totalScore) * 10) / 10;
+
+            // Cập nhật các huy hiệu điểm ở từng ô nhập liệu
+            document.getElementById('ptsBurdenBadge').textContent = `${p1} điểm`;
+            document.getElementById('ptsLocationBadge').textContent = `${p2} điểm`;
+            document.getElementById('ptsPriorBadge').textContent = `${p3} điểm`;
+            document.getElementById('ptsStaghornBadge').textContent = `${p4} điểm`;
+            document.getElementById('ptsCountBadge').textContent = `${p5} điểm`;
+            document.getElementById('ptsVolumeBadge').textContent = `${p6} điểm`;
+
+            // Cập nhật bảng chi tiết cột phải
+            document.getElementById('rowPtsBurden').textContent = `${p1} đ`;
+            document.getElementById('rowPtsLocation').textContent = `${p2} đ`;
+            document.getElementById('rowPtsPrior').textContent = `${p3} đ`;
+            document.getElementById('rowPtsStaghorn').textContent = `${p4} đ`;
+            document.getElementById('rowPtsCount').textContent = `${p5} đ`;
+            document.getElementById('rowPtsVolume').textContent = `${p6} đ`;
+
+            // Cập nhật thẻ Tổng điểm & Tỷ lệ %
+            document.getElementById('totalScoreDisplay').textContent = totalScore;
+            document.getElementById('sfrPercentDisplay').textContent = sfrPercent;
+            document.getElementById('sfrProgressBar').style.width = `${Math.min(100, Math.max(5, sfrPercent))}%`;
+
+            // Cập nhật khung tóm tắt điền phiếu
+            document.getElementById('summarySsa').textContent = `${ssaRounded} mm²`;
+            document.getElementById('summarySsaGroup').textContent = ssaClass.label;
+            document.getElementById('summaryBurden').textContent = `${activeBurden} mm²`;
+            document.getElementById('summaryCroesPts').textContent = totalScore;
+            document.getElementById('summaryCroesPct').textContent = `${sfrPercent}%`;
+        }
+
+        // Lưu ca hiện tại vào danh sách (Thêm mới hoặc Cập nhật ca đang sửa)
+        function saveCurrentCase() {
+            const PI = 3.14;
+            let totalSSA = 0;
+            let validStones = [];
+
+            stones.forEach(s => {
+                const d = parseFloat(s.d);
+                const r = parseFloat(s.r);
+                if (!isNaN(d) && !isNaN(r) && d > 0 && r > 0) {
+                    validStones.push({ id: s.id, d: d, r: r });
+                    totalSSA += (d * r * PI) / 4;
+                }
+            });
+
+            const ssaRounded = Math.round(totalSSA * 100) / 100;
+            const activeBurden = parseFloat(document.getElementById('croesBurdenInput').value) || 0;
+
+            if (validStones.length === 0 && activeBurden <= 0) {
+                showToast('Vui lòng nhập kích thước sỏi (D, R) hoặc Gánh nặng sỏi trước khi lưu!');
+                return;
+            }
+
+            // Lấy nhãn văn bản của các lựa chọn CROES để hiển thị tóm tắt
+            const locEl = document.getElementById('stoneLocation');
+            const priorEl = document.getElementById('priorTreatment');
+            const stagEl = document.getElementById('staghornStone');
+            const countEl = document.getElementById('stoneCount');
+
+            const locText = locEl.options[locEl.selectedIndex].text.split('—')[0].trim();
+            const priorText = priorEl.options[priorEl.selectedIndex].text.split('—')[0].trim();
+            const stagText = stagEl.value === '0' ? 'Có san hô' : 'Không san hô';
+            const countText = countEl.value === '0' ? 'Nhiều viên' : '1 viên';
+
+            // Xác định nhóm SSA (1, 2, 3, 4)
+            let ssaGroupCode = '0';
+            if (ssaRounded > 0) {
+                if (ssaRounded < 400) ssaGroupCode = '1';
+                else if (ssaRounded < 800) ssaGroupCode = '2';
+                else if (ssaRounded < 1600) ssaGroupCode = '3';
+                else ssaGroupCode = '4';
+            }
+
+            const rawCode = document.getElementById('caseCodeInput').value.trim();
+            const patientNote = document.getElementById('patientNoteInput').value.trim();
+            const totalScore = parseFloat(document.getElementById('totalScoreDisplay').textContent) || 0;
+            const sfrPercent = parseFloat(document.getElementById('sfrPercentDisplay').textContent) || 0;
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' +
+                            now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+            if (editingCaseId) {
+                // Đang cập nhật ca cũ
+                const idx = savedCases.findIndex(c => c.id === editingCaseId);
+                if (idx !== -1) {
+                    const fallbackCode = savedCases[idx].caseCode || `Ca #${savedCases.length - idx}`;
+                    savedCases[idx] = {
+                        ...savedCases[idx],
+                        caseCode: rawCode || fallbackCode,
+                        patientNote: patientNote,
+                        stones: JSON.parse(JSON.stringify(stones)),
+                        validStoneCount: validStones.length,
+                        ssa: ssaRounded,
+                        ssaGroupCode: ssaGroupCode,
+                        ssaGroupLabel: classifySSA(ssaRounded).label,
+                        burden: activeBurden,
+                        isManualBurden: isManualBurden,
+                        userChangedCount: userChangedCount,
+                        locationVal: locEl.value,
+                        locationLabel: locText,
+                        priorVal: priorEl.value,
+                        priorLabel: priorText,
+                        staghornVal: stagEl.value,
+                        staghornLabel: stagText,
+                        countVal: countEl.value,
+                        countLabel: countText,
+                        caseVolume: parseFloat(document.getElementById('caseVolume').value) || 60,
+                        totalScore: totalScore,
+                        sfrPercent: sfrPercent,
+                        updatedAt: timeStr
+                    };
+                    persistSavedCases();
+                    renderSavedCases();
+                    exitEditMode(true);
+                    showToast(`Đã cập nhật thành công ${savedCases[idx].caseCode}!`);
+                }
+            } else {
+                // Thêm ca mới
+                const nextNumber = savedCases.length + 1;
+                const finalCode = rawCode || `Ca #${nextNumber}`;
+                const newRecord = {
+                    id: 'case_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                    caseCode: finalCode,
+                    patientNote: patientNote,
+                    stones: JSON.parse(JSON.stringify(stones)),
+                    validStoneCount: validStones.length,
+                    ssa: ssaRounded,
+                    ssaGroupCode: ssaGroupCode,
+                    ssaGroupLabel: classifySSA(ssaRounded).label,
+                    burden: activeBurden,
+                    isManualBurden: isManualBurden,
+                    userChangedCount: userChangedCount,
+                    locationVal: locEl.value,
+                    locationLabel: locText,
+                    priorVal: priorEl.value,
+                    priorLabel: priorText,
+                    staghornVal: stagEl.value,
+                    staghornLabel: stagText,
+                    countVal: countEl.value,
+                    countLabel: countText,
+                    caseVolume: parseFloat(document.getElementById('caseVolume').value) || 60,
+                    totalScore: totalScore,
+                    sfrPercent: sfrPercent,
+                    createdAt: timeStr
+                };
+
+                savedCases.unshift(newRecord); // Đưa ca mới nhất lên đầu bảng
+                persistSavedCases();
+                renderSavedCases();
+                resetFormFieldsOnly();
+                showToast(`Đã lưu "${finalCode}" vào danh sách!`);
+            }
+        }
+
+        // Nạp một ca bệnh lên form để chỉnh sửa
+        function editSavedCase(id) {
+            const target = savedCases.find(c => c.id === id);
+            if (!target) return;
+
+            editingCaseId = id;
+            pendingDeleteCaseId = null;
+
+            // Nạp lại thông tin hành chính
+            document.getElementById('caseCodeInput').value = target.caseCode || '';
+            document.getElementById('patientNoteInput').value = target.patientNote || '';
+
+            // Nạp lại danh sách viên sỏi D x R
+            if (Array.isArray(target.stones) && target.stones.length > 0) {
+                stones = JSON.parse(JSON.stringify(target.stones));
+            } else {
+                stones = [{ id: Date.now(), d: '', r: '' }];
+            }
+
+            isManualBurden = !!target.isManualBurden;
+            userChangedCount = !!target.userChangedCount;
+
+            renderStoneRows();
+
+            // Nạp lại thông số CROES
+            document.getElementById('croesBurdenInput').value = target.burden > 0 ? target.burden : '';
+            document.getElementById('stoneLocation').value = target.locationVal || '0';
+            document.getElementById('priorTreatment').value = target.priorVal || '23';
+            document.getElementById('staghornStone').value = target.staghornVal || '28';
+            document.getElementById('stoneCount').value = target.countVal || '23';
+            if (target.caseVolume) {
+                document.getElementById('caseVolume').value = target.caseVolume;
+            }
+
+            // Bật giao diện chế độ chỉnh sửa
+            document.getElementById('editModeBanner').classList.remove('hidden');
+            document.getElementById('editingCaseLabel').textContent = target.caseCode + (target.patientNote ? ` (${target.patientNote})` : '');
+            document.getElementById('btnSaveNewCase').classList.add('hidden');
+            document.getElementById('editActionButtons').classList.remove('hidden');
+
+            calculateAll();
+            renderSavedCases();
+
+            // Cuộn mượt lên đầu form nhập liệu
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Đang chỉnh sửa ${target.caseCode}`);
+        }
+
+        // Hủy chế độ chỉnh sửa
+        function cancelEditMode() {
+            exitEditMode(true);
+            showToast('Đã hủy chỉnh sửa, quay lại chế độ nhập mới.');
+        }
+
+        function exitEditMode(clearForm) {
+            editingCaseId = null;
+            document.getElementById('editModeBanner').classList.add('hidden');
+            document.getElementById('btnSaveNewCase').classList.remove('hidden');
+            document.getElementById('editActionButtons').classList.add('hidden');
+            if (clearForm) {
+                resetFormFieldsOnly();
+            }
+            renderSavedCases();
+        }
+
+        // Yêu cầu xác nhận xóa 1 ca (tránh bấm nhầm)
+        function requestDeleteCase(id) {
+            pendingDeleteCaseId = id;
+            renderSavedCases();
+        }
+
+        function cancelDeleteCase() {
+            pendingDeleteCaseId = null;
+            renderSavedCases();
+        }
+
+        function confirmDeleteCase(id) {
+            const target = savedCases.find(c => c.id === id);
+            savedCases = savedCases.filter(c => c.id !== id);
+            pendingDeleteCaseId = null;
+
+            if (editingCaseId === id) {
+                exitEditMode(true);
+            }
+
+            persistSavedCases();
+            renderSavedCases();
+            showToast(`Đã xóa ${target ? target.caseCode : 'ca bệnh'} khỏi danh sách.`);
+        }
+
+        // Xác nhận xóa tất cả danh sách
+        function promptClearAll() {
+            if (savedCases.length === 0) {
+                showToast('Danh sách hiện đang trống.');
+                return;
+            }
+            document.getElementById('btnPromptClearAll').classList.add('hidden');
+            document.getElementById('confirmClearAllGroup').classList.remove('hidden');
+            document.getElementById('confirmClearAllGroup').classList.add('inline-flex');
+        }
+
+        function cancelClearAll() {
+            document.getElementById('confirmClearAllGroup').classList.add('hidden');
+            document.getElementById('confirmClearAllGroup').classList.remove('inline-flex');
+            document.getElementById('btnPromptClearAll').classList.remove('hidden');
+        }
+
+        function confirmClearAll() {
+            savedCases = [];
+            persistSavedCases();
+            cancelClearAll();
+            if (editingCaseId) {
+                exitEditMode(true);
+            } else {
+                renderSavedCases();
+            }
+            showToast('Đã xóa toàn bộ danh sách ca bệnh.');
+        }
+
+        // Render bảng danh sách các ca đã lưu kèm tìm kiếm & lọc
+        function renderSavedCases() {
+            const tbody = document.getElementById('savedCasesTableBody');
+            const emptyState = document.getElementById('emptyCasesState');
+
+            // Cập nhật thống kê tổng quan
+            document.getElementById('totalCasesBadge').textContent = `${savedCases.length} ca`;
+            document.getElementById('statTotalCases').textContent = `${savedCases.length} ca`;
+
+            if (savedCases.length > 0) {
+                const sumScore = savedCases.reduce((acc, c) => acc + (Number(c.totalScore) || 0), 0);
+                const sumSfr = savedCases.reduce((acc, c) => acc + (Number(c.sfrPercent) || 0), 0);
+                document.getElementById('statAvgScore').textContent = `${(sumScore / savedCases.length).toFixed(1)} đ`;
+                document.getElementById('statAvgSfr').textContent = `${(sumSfr / savedCases.length).toFixed(1)}%`;
+            } else {
+                document.getElementById('statAvgScore').textContent = '--';
+                document.getElementById('statAvgSfr').textContent = '--';
+            }
+
+            // Lọc dữ liệu theo từ khóa và bộ lọc
+            const keyword = (document.getElementById('searchCaseInput').value || '').toLowerCase().trim();
+            const ssaFilter = document.getElementById('filterSsaSelect').value;
+            const sfrFilter = document.getElementById('filterSfrSelect').value;
+
+            const filtered = savedCases.filter(c => {
+                const matchKeyword = !keyword ||
+                    (c.caseCode && c.caseCode.toLowerCase().includes(keyword)) ||
+                    (c.patientNote && c.patientNote.toLowerCase().includes(keyword)) ||
+                    (c.locationLabel && c.locationLabel.toLowerCase().includes(keyword));
+
+                const matchSsa = ssaFilter === 'all' || c.ssaGroupCode === ssaFilter;
+
+                let matchSfr = true;
+                if (sfrFilter === 'high') matchSfr = c.sfrPercent >= 75;
+                else if (sfrFilter === 'mid') matchSfr = c.sfrPercent >= 60 && c.sfrPercent < 75;
+                else if (sfrFilter === 'low') matchSfr = c.sfrPercent < 60;
+
+                return matchKeyword && matchSsa && matchSfr;
+            });
+
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                if (savedCases.length > 0) {
+                    emptyState.querySelector('p.text-sm').textContent = 'Không tìm thấy ca bệnh phù hợp với bộ lọc';
+                    emptyState.querySelector('p.text-xs').textContent = 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc.';
+                } else {
+                    emptyState.querySelector('p.text-sm').textContent = 'Chưa có ca bệnh nào trong danh sách';
+                    emptyState.querySelector('p.text-xs').innerHTML = 'Nhập thông số phía trên và bấm <strong>"Lưu ca vào danh sách"</strong> để lưu trữ.';
+                }
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            filtered.forEach((c) => {
+                const isEditingThis = editingCaseId === c.id;
+                const isConfirmingDelete = pendingDeleteCaseId === c.id;
+
+                // Huy hiệu màu cho tỷ lệ sạch sỏi
+                let sfrBadgeClass = 'bg-amber-100 text-amber-800';
+                if (c.sfrPercent >= 75) sfrBadgeClass = 'bg-emerald-100 text-emerald-800';
+                else if (c.sfrPercent < 60) sfrBadgeClass = 'bg-rose-100 text-rose-800';
+
+                // Chuỗi mô tả các viên sỏi
+                let dimsText = '';
+                if (Array.isArray(c.stones)) {
+                    const validDims = c.stones.filter(s => s.d && s.r).map(s => `${s.d}×${s.r}`);
+                    if (validDims.length > 0) {
+                        dimsText = validDims.join(', ') + ' mm';
+                    }
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = isEditingThis
+                    ? 'bg-amber-50/80 transition'
+                    : 'hover:bg-slate-50/90 transition';
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 align-top">
+                        <div class="font-bold text-slate-800 flex items-center gap-1.5">
+                            <span>${escapeHtml(c.caseCode)}</span>
+                            ${isEditingThis ? '<span class="text-[10px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold">Đang sửa</span>' : ''}
+                        </div>
+                        ${c.patientNote ? `<div class="text-xs text-slate-600 mt-0.5">${escapeHtml(c.patientNote)}</div>` : ''}
+                        <div class="text-[11px] text-slate-400 mt-1">${escapeHtml(c.createdAt || '')}</div>
+                    </td>
+
+                    <td class="py-3.5 px-4 align-top">
+                        <div class="font-semibold text-slate-800">${Number(c.ssa).toLocaleString('vi-VN')} mm²</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(c.ssaGroupLabel || '')}</div>
+                        ${dimsText ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(dimsText)}</div>` : ''}
+                    </td>
+
+                    <td class="py-3.5 px-4 align-top">
+                        <span class="font-bold text-medical-700">${Number(c.burden).toLocaleString('vi-VN')}</span>
+                        <span class="text-xs text-slate-400">mm²</span>
+                    </td>
+
+                    <td class="py-3.5 px-4 align-top">
+                        <div class="text-xs font-medium text-slate-700">${escapeHtml(c.locationLabel)} • ${escapeHtml(c.countLabel)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(c.staghornLabel)} • TS: ${escapeHtml(c.priorLabel)}</div>
+                    </td>
+
+                    <td class="py-3.5 px-4 align-top text-center">
+                        <span class="inline-block font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg text-sm">
+                            ${c.totalScore} đ
+                        </span>
+                    </td>
+
+                    <td class="py-3.5 px-4 align-top text-center">
+                        <span class="inline-block font-extrabold px-2.5 py-1 rounded-lg text-sm ${sfrBadgeClass}">
+                            ${c.sfrPercent}%
+                        </span>
+                    </td>
+
+                    <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+                        ${isConfirmingDelete ? `
+                            <div class="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-2 py-1 rounded-xl">
+                                <span class="text-xs font-semibold text-rose-700">Xóa ca này?</span>
+                                <button type="button" onclick="confirmDeleteCase('${c.id}')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2 py-1 rounded-lg">Xóa</button>
+                                <button type="button" onclick="cancelDeleteCase()" class="bg-white hover:bg-slate-100 text-slate-600 text-xs font-semibold px-2 py-1 rounded-lg border border-slate-200">Hủy</button>
+                            </div>
+                        ` : `
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="editSavedCase('${c.id}')" title="Nạp lên biểu mẫu để chỉnh sửa"
+                                    class="bg-medical-50 hover:bg-medical-100 text-medical-700 font-semibold text-xs px-2.5 py-1.5 rounded-lg transition inline-flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                    <span>Sửa</span>
+                                </button>
+                                <button type="button" onclick="requestDeleteCase('${c.id}')" title="Xóa ca này"
+                                    class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs px-2.5 py-1.5 rounded-lg transition inline-flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                    <span>Xóa</span>
+                                </button>
+                            </div>
+                        `}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Chống XSS khi render chuỗi người dùng nhập
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Xuất toàn bộ danh sách các ca ra file CSV chuẩn UTF-8 BOM (mở tiếng Việt chuẩn trên Excel)
+        function exportCasesToCSV() {
+            if (savedCases.length === 0) {
+                showToast('Chưa có ca bệnh nào để xuất file!');
+                return;
+            }
+
+            const headers = [
+                'STT',
+                'Ma_Benh_An',
+                'Ghi_Chu_Benh_Nhan',
+                'So_Vien_Soi_Do',
+                'Kich_Thuoc_Cac_Vien_mm',
+                'Dien_Tich_Be_Mat_SSA_mm2',
+                'Phan_Nhom_SSA',
+                'Ganh_Nang_Soi_mm2',
+                'Vi_Tri_Soi',
+                'Tien_Su_Can_Thiep',
+                'Soi_San_Ho',
+                'So_Luong_Soi_CROES',
+                'So_Ca_PCNL_Nam',
+                'Tong_Diem_CROES',
+                'Tien_Luong_Sach_Soi_Phan_Tram',
+                'Thoi_Gian_Luu'
+            ];
+
+            // Đảo ngược để xuất theo thứ tự từ Ca #1 -> Ca mới nhất
+            const chronological = [...savedCases].reverse();
+            const rows = chronological.map((c, idx) => {
+                const dims = Array.isArray(c.stones)
+                    ? c.stones.filter(s => s.d && s.r).map(s => `${s.d}x${s.r}`).join('; ')
+                    : '';
+
+                return [
+                    idx + 1,
+                    c.caseCode || '',
+                    c.patientNote || '',
+                    c.validStoneCount || 0,
+                    dims,
+                    c.ssa || 0,
+                    c.ssaGroupLabel || '',
+                    c.burden || 0,
+                    c.locationLabel || '',
+                    c.priorLabel || '',
+                    c.staghornLabel || '',
+                    c.countLabel || '',
+                    c.caseVolume || 60,
+                    c.totalScore || 0,
+                    c.sfrPercent || 0,
+                    c.createdAt || ''
+                ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            const dateStamp = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.setAttribute('download', `Danh_Sach_CROES_PCNL_${dateStamp}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`Đã xuất ${savedCases.length} ca bệnh ra file Excel (.csv)!`);
+        }
+
+        // Sao chép kết quả gọn gàng vào clipboard (dùng execCommand tương thích iframe)
+        function copyResults() {
+            const code = document.getElementById('caseCodeInput').value.trim();
+            const ssa = document.getElementById('summarySsa').textContent;
+            const ssaGroup = document.getElementById('summarySsaGroup').textContent;
+            const burden = document.getElementById('summaryBurden').textContent;
+            const pts = document.getElementById('totalScoreDisplay').textContent;
+            const pct = document.getElementById('sfrPercentDisplay').textContent;
+
+            const textToCopy =
+                `KẾT QUẢ ĐÁNH GIÁ SỎI & TOÁN ĐỒ CROES${code ? ` (${code})` : ''}:\n` +
+                `- Diện tích bề mặt sỏi (SSA): ${ssa} (${ssaGroup})\n` +
+                `- Gánh nặng sỏi (DxRxπ/2): ${burden}\n` +
+                `- Toán đồ CROES (C10): Tổng điểm = ${pts} | Tỷ lệ sạch sỏi tiên lượng = ${pct}%`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép kết quả vào bộ nhớ tạm!');
+            } catch (err) {
+                showToast('Không thể sao chép tự động, vui lòng bôi đen thủ công.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Đặt lại các ô nhập liệu về trống (giữ nguyên Số ca PCNL/năm)
+        function resetFormFieldsOnly() {
+            stones = [{ id: Date.now(), d: '', r: '' }];
+            isManualBurden = false;
+            userChangedCount = false;
+
+            document.getElementById('caseCodeInput').value = '';
+            document.getElementById('patientNoteInput').value = '';
+            document.getElementById('croesBurdenInput').value = '';
+            document.getElementById('stoneLocation').value = '0';
+            document.getElementById('priorTreatment').value = '23';
+            document.getElementById('staghornStone').value = '28';
+            document.getElementById('stoneCount').value = '23';
+
+            renderStoneRows();
+            calculateAll();
+        }
+
+        // Làm mới dữ liệu cho bệnh nhân tiếp theo (thoát chế độ sửa nếu có)
+        function resetForNextPatient() {
+            if (editingCaseId) {
+                exitEditMode(true);
+            } else {
+                resetFormFieldsOnly();
+            }
+            showToast('Đã làm mới biểu mẫu cho ca bệnh tiếp theo!');
+        }
+    </script>
+</body>
+</html>
