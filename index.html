@@ -26,8 +26,6 @@
     .header-inner { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     header h1 { font-size: 1.15rem; font-weight: 700; }
     header p { font-size: 0.8rem; opacity: 0.9; }
-    .status-bar { background: #fef2f2; color: #b91c1c; text-align: center; padding: 8px; font-size: 0.85rem; font-weight: 600; border-bottom: 1px solid #fecaca; }
-    .status-bar.ok { background: #ecfdf5; color: #047857; border-bottom-color: #a7f3d0; }
     .container { max-width: 1100px; margin: 18px auto; padding: 0 14px; }
     .grid { display: grid; grid-template-columns: 1.2fr 0.85fr; gap: 18px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
@@ -70,19 +68,16 @@
     .editing-banner { background: #fef3c7; color: #92400e; padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; margin-bottom: 12px; display: none; justify-content: space-between; align-items: center; }
     .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 0.88rem; opacity: 0; pointer-events: none; transition: 0.25s; z-index: 999; }
     .toast.show { opacity: 1; }
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
   </style>
 </head>
 <body>
-
-<div id="jsStatus" class="status-bar">
-  ⚠️ Nếu dòng chữ đỏ này không biến mất, trình duyệt đang chặn JavaScript (hãy mở bằng Chrome/Safari).
-</div>
 
 <header>
   <div class="header-inner">
     <div>
       <h1>Tính Toán Đồ CROES & Diện Tích Sỏi (PCNL)</h1>
-      <p>Công cụ nhập liệu phiếu nghiên cứu tán sỏi thận qua da</p>
+      <p>Hiệu chỉnh chuẩn theo Toán đồ CROES (Tiên lượng sạch sỏi 30% – 90%+)</p>
     </div>
     <button type="button" class="btn btn-outline" id="btnNewCase">+ Ca tiếp theo</button>
   </div>
@@ -110,7 +105,7 @@
           </div>
         </div>
 
-        <label>Kích thước từng viên sỏi (mm) — nhập số nguyên hoặc thập phân</label>
+        <label>Kích thước từng viên sỏi (mm)</label>
         <div id="stoneList"></div>
         <button type="button" class="btn btn-outline btn-sm" id="btnAddStone" style="margin-top:4px;">+ Thêm viên sỏi</button>
       </div>
@@ -121,20 +116,22 @@
           <div>
             <label>Vị trí sỏi</label>
             <select id="location">
-              <option value="0">Nhiều vị trí (0 đ)</option>
-              <option value="12">Đài giữa (~12 đ)</option>
-              <option value="28">Đài dưới (~28 đ)</option>
-              <option value="44">Bể thận (~44 đ)</option>
-              <option value="69">Đài trên (~69 đ)</option>
+              <option value="0">Nhiều đài thận (0 đ)</option>
+              <option value="10">Đài thận trên (10 đ)</option>
+              <option value="46">Đài thận dưới (46 đ)</option>
+              <option value="58">Bể thận (58 đ)</option>
+              <option value="69">Đài thận giữa (69 đ)</option>
             </select>
           </div>
           <div>
             <label>Tiền sử can thiệp niệu khoa</label>
             <select id="prior">
-              <option value="23">Không (23 đ)</option>
-              <option value="19">PCNL - Tán sỏi qua da (19 đ)</option>
-              <option value="4">URS - Nội soi ngược dòng (4 đ)</option>
-              <option value="0">ESWL - Tán sỏi ngoài cơ thể (0 đ)</option>
+              <option value="37.5">NONE - Không tiền sử (37.5 đ)</option>
+              <option value="19.5">S - Tán sỏi ngoài cơ thể ESWL (19.5 đ)</option>
+              <option value="18.5">U - Nội soi ngược dòng URS (18.5 đ)</option>
+              <option value="17">P - Tán sỏi qua da PCNL (17 đ)</option>
+              <option value="3">MM - Can thiệp tối thiểu khác (3 đ)</option>
+              <option value="0">SX - Phẫu thuật mở (0 đ)</option>
             </select>
           </div>
         </div>
@@ -143,14 +140,14 @@
           <div>
             <label>Sỏi san hô</label>
             <select id="staghorn">
-              <option value="28">Không (28 đ)</option>
+              <option value="20.5">Không (20.5 đ)</option>
               <option value="0">Có (0 đ)</option>
             </select>
           </div>
           <div>
             <label>Số lượng sỏi</label>
             <select id="countType">
-              <option value="23">Một viên (23 đ)</option>
+              <option value="34">1 viên (34 đ)</option>
               <option value="0">Nhiều viên (0 đ)</option>
             </select>
           </div>
@@ -160,6 +157,7 @@
           <div>
             <label>Số ca PCNL / năm của cơ sở</label>
             <input type="text" inputmode="numeric" id="caseVolume" value="60" />
+            <div class="hint">Hỗ trợ cả thang dưới (0–120) & thang trên (180–300+)</div>
           </div>
           <div style="display:flex; align-items:end;">
             <button type="button" class="btn btn-outline" id="btnSaveVol" style="width:100%;">Lưu số ca/năm mặc định</button>
@@ -203,18 +201,18 @@
         </div>
 
         <div class="breakdown">
-          <div style="font-weight:700; margin-bottom:4px; color:#334155;">Chi tiết điểm thành phần:</div>
-          <div class="breakdown-row"><span>Gánh nặng sỏi:</span><strong id="ptBurden">0 đ</strong></div>
-          <div class="breakdown-row"><span>Vị trí sỏi:</span><strong id="ptLocation">0 đ</strong></div>
-          <div class="breakdown-row"><span>Tiền sử can thiệp:</span><strong id="ptPrior">0 đ</strong></div>
-          <div class="breakdown-row"><span>Sỏi san hô:</span><strong id="ptStaghorn">0 đ</strong></div>
-          <div class="breakdown-row"><span>Số lượng sỏi:</span><strong id="ptCount">0 đ</strong></div>
-          <div class="breakdown-row"><span>Số ca PCNL/năm:</span><strong id="ptVolume">0 đ</strong></div>
+          <div style="font-weight:700; margin-bottom:4px; color:#334155;">Chi tiết điểm thành phần (theo toán đồ):</div>
+          <div class="breakdown-row"><span>Gánh nặng sỏi (0–79 đ):</span><strong id="ptBurden">0 đ</strong></div>
+          <div class="breakdown-row"><span>Vị trí sỏi (0–69 đ):</span><strong id="ptLocation">0 đ</strong></div>
+          <div class="breakdown-row"><span>Tiền sử can thiệp (0–37.5 đ):</span><strong id="ptPrior">0 đ</strong></div>
+          <div class="breakdown-row"><span>Sỏi san hô (0–20.5 đ):</span><strong id="ptStaghorn">0 đ</strong></div>
+          <div class="breakdown-row"><span>Số lượng sỏi (0–34 đ):</span><strong id="ptCount">0 đ</strong></div>
+          <div class="breakdown-row"><span>Số ca PCNL/năm (0–100 đ):</span><strong id="ptVolume">0 đ</strong></div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr; gap:8px; margin-top:16px;">
           <button type="button" class="btn btn-primary" id="saveBtn">Lưu ca vào danh sách</button>
-          <button type="button" class="btn btn-outline" id="btnCopy">Sao chép kết quả</button>
+          <button type="button" class="btn btn-outline" id="btnCopy">Sao chép kết quả điền phiếu</button>
         </div>
       </div>
     </div>
@@ -257,15 +255,8 @@
 
 <script>
 (function() {
-  // Xác nhận JS hoạt động
-  var statusEl = document.getElementById("jsStatus");
-  if (statusEl) {
-    statusEl.className = "status-bar ok";
-    statusEl.textContent = "✓ Hệ thống tính toán đã sẵn sàng hoạt động";
-  }
-
-  var STORAGE_KEY = "croes_cases_v2";
-  var VOL_KEY = "croes_default_vol_v2";
+  var STORAGE_KEY = "croes_cases_v3";
+  var VOL_KEY = "croes_default_vol_v3";
   var stones = [{ d: "47", r: "30" }];
   var cases = [];
   var editingId = null;
@@ -338,26 +329,59 @@
     calculateAll();
   }
 
+  // 1. Gánh nặng sỏi: 0 mm2 = 79 điểm, >= 1200 mm2 = 0 điểm (tuyến tính trên hình)
   function calcBurdenPoints(burden) {
-    if (burden <= 0) return 75;
+    if (burden <= 0) return 79;
     if (burden >= 1200) return 0;
-    return Math.round(75 * (1 - burden / 1200));
+    return Math.round(79 * (1 - burden / 1200) * 10) / 10;
   }
 
+  // Nội suy tuyến tính theo từng đoạn mốc đo trực tiếp từ ảnh toán đồ
+  function interp(val, pts) {
+    if (val <= pts[0][0]) return pts[0][1];
+    if (val >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+    for (var i = 0; i < pts.length - 1; i++) {
+      var x0 = pts[i][0], y0 = pts[i][1];
+      var x1 = pts[i + 1][0], y1 = pts[i + 1][1];
+      if (val >= x0 && val <= x1) {
+        return y0 + ((val - x0) / (x1 - x0)) * (y1 - y0);
+      }
+    }
+    return pts[0][1];
+  }
+
+  // 6. Số ca PCNL/năm theo trục kép trên hình (thang dưới 0-125, thang trên 180-300+)
   function calcVolumePoints(vol) {
-    if (vol <= 1) return 0;
-    if (vol <= 20) return Math.round((vol / 20) * 23);
-    if (vol <= 40) return Math.round(23 + ((vol - 20) / 20) * 23);
-    if (vol <= 60) return Math.round(46 + ((vol - 40) / 20) * 23);
-    if (vol <= 80) return Math.round(69 + ((vol - 60) / 20) * 13);
-    if (vol <= 100) return Math.round(82 + ((vol - 80) / 20) * 12);
-    if (vol <= 120) return Math.round(94 + ((vol - 100) / 20) * 6);
-    return 100;
+    if (vol >= 170) {
+      // Thang trên của trục (180 -> 300+)
+      var upperPts = [
+        [180, 97], [200, 91.5], [220, 85], [240, 76], [260, 66], [280, 55.5], [300, 45]
+      ];
+      return Math.round(interp(vol, upperPts) * 10) / 10;
+    }
+    // Thang dưới của trục (0 -> 125)
+    var lowerPts = [
+      [0, 0], [20, 21], [40, 42], [60, 61.5], [80, 77.5], [100, 89], [120, 96], [125, 100]
+    ];
+    return Math.round(interp(vol, lowerPts) * 10) / 10;
   }
 
+  // Quy đổi Tổng điểm (0 - 350) sang Tiên lượng sạch sỏi (%) theo đúng các vạch 30% -> 90% dưới đáy hình
   function calcSFR(totalScore) {
-    var sfr = 100 / (1 + Math.exp(-0.0112 * (totalScore - 72)));
-    return Math.min(99, Math.max(10, Math.round(sfr)));
+    var sfrPts = [
+      [0, 23],
+      [21, 30],
+      [50, 40],
+      [77, 50],
+      [103, 60],
+      [131, 70],
+      [167, 80],
+      [216, 89],
+      [222, 90],
+      [270, 95],
+      [350, 99]
+    ];
+    return Math.round(interp(totalScore, sfrPts));
   }
 
   function getCalculation() {
@@ -376,15 +400,16 @@
     else if (totalSSA >= 400) ssaCat = "2. 400–799 mm²";
 
     var ptBurden = calcBurdenPoints(totalBurden);
-    var ptLocation = parseInt(document.getElementById("location").value, 10) || 0;
-    var ptPrior = parseInt(document.getElementById("prior").value, 10) || 0;
-    var ptStaghorn = parseInt(document.getElementById("staghorn").value, 10) || 0;
-    var ptCount = parseInt(document.getElementById("countType").value, 10) || 0;
-    var vol = Math.round(parseNum(document.getElementById("caseVolume").value)) || 1;
+    var ptLocation = parseFloat(document.getElementById("location").value) || 0;
+    var ptPrior = parseFloat(document.getElementById("prior").value) || 0;
+    var ptStaghorn = parseFloat(document.getElementById("staghorn").value) || 0;
+    var ptCount = parseFloat(document.getElementById("countType").value) || 0;
+    var vol = Math.round(parseNum(document.getElementById("caseVolume").value)) || 0;
     var ptVolume = calcVolumePoints(vol);
 
-    var totalScore = ptBurden + ptLocation + ptPrior + ptStaghorn + ptCount + ptVolume;
-    var sfr = calcSFR(totalScore);
+    var rawTotal = ptBurden + ptLocation + ptPrior + ptStaghorn + ptCount + ptVolume;
+    var totalScore = Math.round(rawTotal);
+    var sfr = calcSFR(rawTotal);
 
     return {
       totalSSA: Math.round(totalSSA * 10) / 10,
@@ -419,9 +444,7 @@
   }
 
   function saveToStorage() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cases));
-    } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cases)); } catch (e) {}
   }
 
   function resetForm(notify) {
@@ -430,9 +453,9 @@
     document.getElementById("caseNote").value = "";
     stones = [{ d: "", r: "" }];
     document.getElementById("location").value = "0";
-    document.getElementById("prior").value = "23";
-    document.getElementById("staghorn").value = "28";
-    document.getElementById("countType").value = "23";
+    document.getElementById("prior").value = "37.5";
+    document.getElementById("staghorn").value = "20.5";
+    document.getElementById("countType").value = "34";
     try {
       var savedVol = localStorage.getItem(VOL_KEY);
       if (savedVol) document.getElementById("caseVolume").value = savedVol;
@@ -460,7 +483,7 @@
     tbody.innerHTML = "";
     filtered.forEach(function(c, idx) {
       var tr = document.createElement("tr");
-      var dimText = c.stones.map(function(s) { return (parseNum(s.d)) + "×" + (parseNum(s.r)); }).join("; ");
+      var dimText = c.stones.map(function(s) { return parseNum(s.d) + "×" + parseNum(s.r); }).join("; ");
       tr.innerHTML =
         "<td>" + (idx + 1) + "</td>" +
         "<td><strong>" + c.code + "</strong>" + (c.note ? "<br><span style='color:#64748b;font-size:0.8rem;'>" + c.note + "</span>" : "") + "</td>" +
@@ -515,7 +538,6 @@
     });
   }
 
-  // Gắn sự kiện cho các nút và ô chọn
   document.getElementById("btnAddStone").addEventListener("click", function() {
     stones.push({ d: "", r: "" });
     if (stones.length > 1) document.getElementById("countType").value = "0";
@@ -529,7 +551,7 @@
   document.getElementById("caseVolume").addEventListener("input", calculateAll);
   document.getElementById("btnCalcNow").addEventListener("click", function() {
     calculateAll();
-    showToast("Đã cập nhật kết quả tính toán!");
+    showToast("Đã cập nhật kết quả!");
   });
 
   document.getElementById("btnSaveVol").addEventListener("click", function() {
@@ -625,7 +647,6 @@
     document.body.removeChild(a);
   });
 
-  // Khởi tạo dữ liệu
   try {
     var saved = localStorage.getItem(STORAGE_KEY);
     if (saved) cases = JSON.parse(saved);
